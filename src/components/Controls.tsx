@@ -42,6 +42,8 @@ export function Controls() {
   const error = usePlayerStore((s) => s.error)
   const noteColors = usePlayerStore((s) => s.noteColors)
   const setNoteColors = usePlayerStore((s) => s.setNoteColors)
+  const splitArpeggios = usePlayerStore((s) => s.splitArpeggios)
+  const setSplitArpeggios = usePlayerStore((s) => s.setSplitArpeggios)
   const backgroundPulses = usePlayerStore((s) => s.backgroundPulses)
   const setBackgroundPulses = usePlayerStore((s) => s.setBackgroundPulses)
   const pulseStyle = usePlayerStore((s) => s.pulseStyle)
@@ -52,8 +54,34 @@ export function Controls() {
   const dragOffset = useRef<{ dx: number; dy: number } | null>(null)
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   const [collapsed, setCollapsed] = useState(false)
-  // 'button' (the × button) leaves a small reopen button; 'full' (the H key) leaves nothing on screen.
-  const [hidden, setHidden] = useState<false | 'button' | 'full'>(false)
+  // 'button' (the × button) leaves a small reopen button; 'full' (the H key) leaves nothing on screen
+  // but a fading hint; 'recording' (hide while playing) leaves nothing at all.
+  const [hidden, setHidden] = useState<false | 'button' | 'full' | 'recording'>(false)
+  const [hideOnPlay, setHideOnPlay] = useState(false)
+
+  // Recording mode: the panel vanishes on play and returns on pause, but stays hidden after the
+  // song ends so the visuals can play out.
+  useEffect(() => {
+    if (!hideOnPlay) return
+    if (isPlaying) setHidden('recording')
+    else {
+      const { currentTime, duration } = usePlayerStore.getState()
+      if (currentTime < duration - 0.01) setHidden((h) => (h === 'recording' ? false : h))
+    }
+  }, [isPlaying, hideOnPlay])
+
+  // After the song ends in recording mode, space brings the panel back instead of restarting the song.
+  useEffect(() => {
+    if (hidden !== 'recording' || isPlaying) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      setHidden(false)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [hidden, isPlaying])
 
   const onDragStart = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button') || !panelRef.current) return
@@ -99,6 +127,8 @@ export function Controls() {
 
   const loadingPiano = audioMode === 'soundfont' && !!midiFile && !soundfontReady
   const canPlay = duration > 0 && !loadingPiano && (audioMode === 'soundfont' ? !!midiFile : !!audioFile)
+
+  if (hidden === 'recording') return null
 
   if (hidden === 'full') {
     // Nothing stays on screen; the hint fades out after a moment.
@@ -245,6 +275,13 @@ export function Controls() {
           aria-label="Seek"
         />
         <span className="time">{formatTime(duration)}</span>
+        <label
+          className="field check"
+          title="For recording: settings vanish when playback starts. Space pauses and brings them back; they stay hidden after the song ends."
+        >
+          <input type="checkbox" checked={hideOnPlay} onChange={(e) => setHideOnPlay(e.target.checked)} />
+          Hide while playing
+        </label>
       </div>
 
       <div className="row">
@@ -264,6 +301,13 @@ export function Controls() {
           <>
             <ColorField label="Left hand" value={noteColors.left} onChange={(left) => setNoteColors({ left })} />
             <ColorField label="Right hand" value={noteColors.right} onChange={(right) => setNoteColors({ right })} />
+            <label
+              className="field check"
+              title="Rolled chords (arpeggios) of 4 or more notes are split evenly: lower half left hand, upper half right hand"
+            >
+              <input type="checkbox" checked={splitArpeggios} onChange={(e) => setSplitArpeggios(e.target.checked)} />
+              Split arpeggios
+            </label>
           </>
         )}
         {noteColors.mode === 'gradient' && (

@@ -23,6 +23,8 @@ export interface PlayerState {
   bpm: number
   tracks: TrackInfo[]
   parsedNotes: NoteEvent[]
+  /** Split rolled chords of 4+ notes evenly between the hands (two-hand arpeggios written on one staff). */
+  splitArpeggios: boolean
   /** MIDI numbers currently sounding at the play head. */
   activeKeys: number[]
 
@@ -51,6 +53,7 @@ export interface PlayerState {
   setPlaybackRate: (rate: number) => void
   setVolume: (volume: number) => void
   setMidi: (file: File, parsed: ParsedMidi) => void
+  setSplitArpeggios: (enabled: boolean) => void
   setAudioTrack: (file: File, url: string) => void
   setAudioDuration: (duration: number) => void
   clearAudioTrack: () => void
@@ -68,6 +71,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const songDuration = (midiDuration: number, audioDuration: number, audioOffset: number) =>
   Math.max(midiDuration, audioDuration > 0 ? audioDuration - audioOffset : 0, 0)
 
+/** Picks each note's shown hand for the split-arpeggios setting. */
+const withHands = (notes: NoteEvent[], splitArpeggios: boolean): NoteEvent[] =>
+  notes.map((n) => ({ ...n, hand: splitArpeggios ? n.arpeggioHand : n.trackHand }))
+
 export const usePlayerStore = create<PlayerState>()((set) => ({
   audioMode: 'soundfont',
 
@@ -83,6 +90,7 @@ export const usePlayerStore = create<PlayerState>()((set) => ({
   bpm: 120,
   tracks: [],
   parsedNotes: [],
+  splitArpeggios: true,
   activeKeys: [],
 
   audioFile: null,
@@ -121,11 +129,14 @@ export const usePlayerStore = create<PlayerState>()((set) => ({
       midiDuration: parsed.duration,
       bpm: parsed.bpm,
       tracks: parsed.tracks,
-      parsedNotes: parsed.notes,
+      parsedNotes: withHands(parsed.notes, s.splitArpeggios),
       activeKeys: [],
       currentTime: 0,
       duration: songDuration(parsed.duration, s.audioDuration, s.audioOffset),
     })),
+
+  setSplitArpeggios: (splitArpeggios) =>
+    set((s) => ({ splitArpeggios, parsedNotes: withHands(s.parsedNotes, splitArpeggios) })),
 
   setAudioTrack: (file, url) => set({ audioFile: file, audioUrl: url, audioDuration: 0 }),
 

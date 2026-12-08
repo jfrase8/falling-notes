@@ -9,8 +9,12 @@ export interface NoteEvent {
   /** Normalized velocity, 0..1. */
   velocity: number
   track: number
-  /** 0 = left hand, 1 = right hand. */
+  /** 0 = left hand, 1 = right hand. The hand shown: `arpeggioHand` or `trackHand`, per the split-arpeggios setting. */
   hand: 0 | 1
+  /** Hand from the file's track layout (or the middle-C split for single-track files). */
+  trackHand: 0 | 1
+  /** Hand with rolled chords of 4+ notes split evenly between both hands; equals `trackHand` elsewhere. */
+  arpeggioHand: 0 | 1
 }
 
 /** Order matters: the index is the style id used by the background pulse shader. */
