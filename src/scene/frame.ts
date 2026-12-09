@@ -1,4 +1,5 @@
 import { playbackEngine } from '../audio/playbackEngine'
+import { exportClock } from '../export/exportVideo'
 import { usePlayerStore } from '../store/usePlayerStore'
 import type { NoteEvent } from '../types'
 import { MIDI_MAX, MIDI_MIN } from './layout'
@@ -60,9 +61,9 @@ export function updateFrame() {
 
   syncPalette(state.noteColors, frame.fieldHeight)
 
-  const t = playbackEngine.getTime()
+  const t = exportClock.active ? exportClock.time : playbackEngine.getTime()
   frame.time = t
-  frame.playing = playbackEngine.isPlaying
+  frame.playing = exportClock.active || playbackEngine.isPlaying
   frame.notes = notes
   frame.lo = lowerBound(notes, t - maxDuration)
   frame.hi = lowerBound(notes, t + frame.lookahead)

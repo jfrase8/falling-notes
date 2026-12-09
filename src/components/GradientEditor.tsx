@@ -1,5 +1,7 @@
 import { useRef, type PointerEvent } from 'react'
+import { Button } from 'react-aria-components'
 import { MAX_GRADIENT_STOPS, type GradientStop } from '../types'
+import { ColorButton } from './ui'
 
 const MIN_STOPS = 2
 /** Neighboring stops cannot be dragged closer than this (fraction of the line). */
@@ -112,22 +114,17 @@ export function GradientEditor({ stops, onChange }: Props) {
       <div className="gradient-stops">
         {stops.map((stop, i) => (
           <span key={i} className="gradient-stop">
-            <input
-              type="color"
-              value={stop.color}
-              onChange={(e) => update(i, { color: e.target.value })}
-              aria-label={`Color ${i + 1}`}
-            />
+            <ColorButton label={`Color ${i + 1}`} value={stop.color} onChange={(color) => update(i, { color })} />
             {stops.length > MIN_STOPS && (
-              <button className="stop-remove" onClick={() => removeStop(i)} title="Remove this color" aria-label={`Remove color ${i + 1}`}>
+              <Button className="stop-remove" onPress={() => removeStop(i)} aria-label={`Remove color ${i + 1}`}>
                 ×
-              </button>
+              </Button>
             )}
           </span>
         ))}
-        <button onClick={addStop} disabled={stops.length >= MAX_GRADIENT_STOPS} title={`Add a color (up to ${MAX_GRADIENT_STOPS})`}>
-          + Add color
-        </button>
+        <Button className="text-btn" onPress={addStop} isDisabled={stops.length >= MAX_GRADIENT_STOPS}>
+          Add color
+        </Button>
       </div>
     </div>
   )

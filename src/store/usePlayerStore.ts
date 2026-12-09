@@ -99,10 +99,10 @@ export const usePlayerStore = create<PlayerState>()((set) => ({
   audioOffset: 0,
 
   noteColors: {
-    mode: 'gradient',
+    mode: 'hands',
     solid: '#ae9eff',
-    left: '#5cc8ff',
-    right: '#ae9eff',
+    left: '#FFD23F',
+    right: '#2EC4B6',
     gradientStops: [
       { color: '#ffc4d4', position: 0 },
       { color: '#ae9eff', position: 1 },

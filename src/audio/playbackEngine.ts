@@ -17,7 +17,7 @@ const TICKS_PER_SECOND = (PPQ * BASE_BPM) / 60;
 const WINDOW_TICKS = 48;
 const WINDOW_SECONDS = WINDOW_TICKS / TICKS_PER_SECOND;
 /** Seconds of silence before song time 0 when playing from the start, so the opening notes are seen falling. */
-const LEAD_IN = 2.5;
+export const LEAD_IN = 2.5;
 
 // Transport tick 0 sits LEAD_IN seconds before song time 0, so the lead-in never needs negative ticks.
 const toTicks = (songTime: number) =>

@@ -1,6 +1,6 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { PerformanceMonitor } from '@react-three/drei'
+import { registerExportRoot } from '../export/exportVideo'
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
 import type * as THREE from 'three'
 import { BackgroundPulses } from './BackgroundPulses'
@@ -16,6 +16,13 @@ const CAMERA_DISTANCE = 50
 /** Samples the audio clock once per frame. Must be mounted before every other scene component. */
 function FrameDriver() {
   useFrame(updateFrame)
+  return null
+}
+
+/** Hands the R3F root to the video exporter so it can drive frames itself. */
+function ExportBridge() {
+  const get = useThree((s) => s.get)
+  useEffect(() => registerExportRoot(get), [get])
   return null
 }
 
@@ -51,7 +58,9 @@ function CameraRig() {
 }
 
 export function Visualizer() {
-  const [dpr, setDpr] = useState(1.5)
+  // Native resolution (devicePixelRatio, capped at 2), fixed for the session: changing it
+  // mid-song reallocates every render target and drops frames.
+  const dpr: [number, number] = [1, 2]
   const hueClip = useMemo(() => new HueClipEffect(), [])
 
   return (
@@ -63,9 +72,9 @@ export function Visualizer() {
       camera={{ near: 0.1, far: CAMERA_DISTANCE * 4, position: [0, 0, CAMERA_DISTANCE] }}
     >
       <color attach="background" args={['#070709']} />
-      <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(2)} />
 
       <FrameDriver />
+      <ExportBridge />
       <CameraRig />
       <BackgroundPulses />
       <Keyboard />
